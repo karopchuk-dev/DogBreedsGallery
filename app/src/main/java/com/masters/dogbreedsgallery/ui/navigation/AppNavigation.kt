@@ -12,6 +12,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.masters.dogbreedsgallery.ui.screens.BreedListScreen
 import com.masters.dogbreedsgallery.ui.viewmodel.BreedViewModel
 import com.masters.dogbreedsgallery.ui.screens.BreedDetailsScreen
+import com.masters.dogbreedsgallery.ui.screens.FavoritesScreen
 
 @Composable
 fun AppNavigation(
@@ -86,22 +87,19 @@ fun AppNavigation(
 
             entry<FavoritesRoute> {
 
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                val favorites by viewModel.favorites
+                    .collectAsStateWithLifecycle()
 
-                    Text("Favorites")
-
-                    Button(
-                        onClick = {
-                            backStack.removeLastOrNull()
-                        }
-                    ) {
-                        Text("Back")
-                    }
-                }
+                FavoritesScreen(
+                    favorites = favorites,
+                    onBack = {
+                        backStack.removeLastOrNull()
+                    },
+                    onBreedClick = { id ->
+                        backStack.add(DetailsRoute(id))
+                    },
+                    onRemoveFavorite = viewModel::toggleFavorite
+                )
             }
         }
     )
