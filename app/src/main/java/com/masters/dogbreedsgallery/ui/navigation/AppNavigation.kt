@@ -2,16 +2,19 @@ package com.masters.dogbreedsgallery.ui.navigation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.masters.dogbreedsgallery.ui.screens.BreedListScreen
+import com.masters.dogbreedsgallery.ui.viewmodel.BreedViewModel
 
 @Composable
 fun AppNavigation(
+    viewModel: BreedViewModel,
     modifier: Modifier = Modifier
 ) {
 
@@ -29,31 +32,31 @@ fun AppNavigation(
 
             entry<BreedsRoute> {
 
-                NavigationPage("Dog Breeds") {
+                val state by viewModel.uiState
+                    .collectAsStateWithLifecycle()
 
-                    Button(
-                        onClick = {
-                            backStack.add(DetailsRoute(1))
-                        }
-                    ) {
-                        Text("Open details")
-                    }
-
-                    Button(
-                        onClick = {
-                            backStack.add(FavoritesRoute)
-                        }
-                    ) {
-                        Text("Favorites")
-                    }
-                }
+                BreedListScreen(
+                    state = state,
+                    onSearchChange = viewModel::onSearchQueryChange,
+                    onBreedClick = { id ->
+                        backStack.add(DetailsRoute(id))
+                    },
+                    onFavoritesClick = {
+                        backStack.add(FavoritesRoute)
+                    },
+                    onRefresh = viewModel::refreshBreeds
+                )
             }
 
             entry<DetailsRoute> { route ->
 
-                NavigationPage(
-                    "Breed details: ${route.breedId}"
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+
+                    Text("Breed details: ${route.breedId}")
 
                     Button(
                         onClick = {
@@ -67,7 +70,13 @@ fun AppNavigation(
 
             entry<FavoritesRoute> {
 
-                NavigationPage("Favorites") {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+
+                    Text("Favorites")
 
                     Button(
                         onClick = {
@@ -80,29 +89,4 @@ fun AppNavigation(
             }
         }
     )
-}
-
-@Composable
-private fun NavigationPage(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        content()
-    }
 }

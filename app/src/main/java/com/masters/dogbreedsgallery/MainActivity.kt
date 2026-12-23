@@ -5,12 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.masters.dogbreedsgallery.di.AppDependencies
 import com.masters.dogbreedsgallery.ui.navigation.AppNavigation
 import com.masters.dogbreedsgallery.ui.theme.DogBreedsGalleryTheme
+import com.masters.dogbreedsgallery.ui.viewmodel.BreedViewModel
+import kotlinx.coroutines.flow.collect
 
 class MainActivity : ComponentActivity() {
 
@@ -18,31 +21,45 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val repository = AppDependencies.getRepository(this)
+
         setContent {
+
             DogBreedsGalleryTheme {
-                DogGalleryApp()
+
+                val breedViewModel: BreedViewModel = viewModel(
+                    factory = BreedViewModel.factory(repository)
+                )
+
+                DogGalleryApp(breedViewModel)
             }
         }
     }
 }
 
 @Composable
-fun DogGalleryApp() {
+fun DogGalleryApp(viewModel: BreedViewModel) {
+
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        snackbarHost = {
+            SnackbarHost(snackbarHostState)
+        }
     ) { innerPadding ->
 
         AppNavigation(
+            viewModel = viewModel,
             modifier = Modifier.padding(innerPadding)
         )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun DogGalleryPreview() {
-    DogBreedsGalleryTheme {
-        DogGalleryApp()
     }
 }
