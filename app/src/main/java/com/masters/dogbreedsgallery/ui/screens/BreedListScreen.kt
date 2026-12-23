@@ -65,8 +65,17 @@ fun BreedListScreen(
         if (state.error != null) {
 
             Text(
-                text = "Could not update breeds",
+                text = if (state.breeds.isEmpty()) {
+                    "Unable to load breeds"
+                } else {
+                    "Update failed. Showing saved breeds."
+                },
                 color = MaterialTheme.colorScheme.error
+            )
+
+            Text(
+                text = state.error.orEmpty(),
+                style = MaterialTheme.typography.bodySmall
             )
 
             TextButton(onClick = onRefresh) {
@@ -111,12 +120,16 @@ fun BreedListScreen(
                         key = { it.id }
                     ) { breed ->
 
-                        BreedCard(
-                            breed = breed,
-                            onClick = {
-                                onBreedClick(breed.id)
-                            }
-                        )
+                        Box(
+                            modifier = Modifier.animateItem()
+                        ) {
+                            BreedCard(
+                                breed = breed,
+                                onClick = {
+                                    onBreedClick(breed.id)
+                                }
+                            )
+                        }
                     }
                 }
             }

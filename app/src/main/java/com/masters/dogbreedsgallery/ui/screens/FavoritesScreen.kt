@@ -57,7 +57,9 @@ fun FavoritesScreen(
                     key = { it.id }
                 ) { breed ->
 
-                    Column {
+                    Column(
+                        modifier = Modifier.animateItem()
+                    ) {
 
                         BreedCard(
                             breed = breed,

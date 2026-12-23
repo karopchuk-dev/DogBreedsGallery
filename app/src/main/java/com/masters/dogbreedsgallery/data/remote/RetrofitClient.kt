@@ -1,5 +1,6 @@
 package com.masters.dogbreedsgallery.data.remote
 
+import com.masters.dogbreedsgallery.BuildConfig
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
@@ -16,6 +17,22 @@ object RetrofitClient {
         .build()
 
     private val client = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+
+            val request = chain.request()
+                .newBuilder()
+                .apply {
+                    if (BuildConfig.DOG_API_KEY.isNotBlank()) {
+                        header(
+                            "x-api-key",
+                            BuildConfig.DOG_API_KEY
+                        )
+                    }
+                }
+                .build()
+
+            chain.proceed(request)
+        }
         .build()
 
     val api: DogApi by lazy {
