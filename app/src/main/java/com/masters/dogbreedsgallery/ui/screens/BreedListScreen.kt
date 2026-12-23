@@ -16,7 +16,9 @@ import coil3.compose.AsyncImage
 import com.masters.dogbreedsgallery.data.local.BreedEntity
 import com.masters.dogbreedsgallery.ui.theme.DogBreedsGalleryTheme
 import com.masters.dogbreedsgallery.ui.viewmodel.BreedUiState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BreedListScreen(
     state: BreedUiState,
@@ -37,6 +39,7 @@ fun BreedListScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Text(
                 text = "Dog Breeds",
                 style = MaterialTheme.typography.headlineSmall
@@ -60,6 +63,7 @@ fun BreedListScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (state.error != null) {
+
             Text(
                 text = "Could not update breeds",
                 color = MaterialTheme.colorScheme.error
@@ -70,32 +74,38 @@ fun BreedListScreen(
             }
         }
 
-        when {
-            state.isLoading && state.breeds.isEmpty() -> {
+        PullToRefreshBox(
+            isRefreshing = state.isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
 
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
 
-            state.breeds.isEmpty() -> {
+                if (state.breeds.isEmpty() && !state.isLoading) {
 
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No breeds found")
-                }
-            }
+                    item {
+                        Box(
+                            modifier = Modifier.fillParentMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (state.error != null) {
+                                    "Could not load breeds"
+                                } else {
+                                    "No breeds found"
+                                }
+                            )
+                        }
+                    }
 
-            else -> {
+                } else {
 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
                     items(
                         items = state.breeds,
                         key = { it.id }
