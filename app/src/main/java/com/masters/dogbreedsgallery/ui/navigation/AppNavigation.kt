@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.masters.dogbreedsgallery.ui.screens.BreedListScreen
 import com.masters.dogbreedsgallery.ui.viewmodel.BreedViewModel
+import com.masters.dogbreedsgallery.ui.screens.BreedDetailsScreen
 
 @Composable
 fun AppNavigation(
@@ -50,22 +51,37 @@ fun AppNavigation(
 
             entry<DetailsRoute> { route ->
 
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                val breed by remember(route.breedId) {
+                    viewModel.getBreed(route.breedId)
+                }.collectAsStateWithLifecycle(initialValue = null)
 
-                    Text("Breed details: ${route.breedId}")
+                val images by remember(route.breedId) {
+                    viewModel.getImages(route.breedId)
+                }.collectAsStateWithLifecycle(
+                    initialValue = emptyList()
+                )
 
-                    Button(
-                        onClick = {
-                            backStack.removeLastOrNull()
-                        }
-                    ) {
-                        Text("Back")
-                    }
+                val imageState by viewModel.imageState
+                    .collectAsStateWithLifecycle()
+
+                LaunchedEffect(route.breedId) {
+                    viewModel.refreshImages(route.breedId)
                 }
+
+                BreedDetailsScreen(
+                    breed = breed,
+                    images = images,
+                    imageState = imageState,
+                    onBack = {
+                        backStack.removeLastOrNull()
+                    },
+                    onFavoriteClick = {
+                        viewModel.toggleFavorite(route.breedId)
+                    },
+                    onRetry = {
+                        viewModel.refreshImages(route.breedId)
+                    }
+                )
             }
 
             entry<FavoritesRoute> {
