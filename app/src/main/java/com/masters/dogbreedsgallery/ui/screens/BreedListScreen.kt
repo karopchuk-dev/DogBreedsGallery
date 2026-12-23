@@ -25,7 +25,9 @@ fun BreedListScreen(
     onSearchChange: (String) -> Unit,
     onBreedClick: (Int) -> Unit,
     onFavoritesClick: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onApiKeyClick: (() -> Unit)? = null,
+    hasApiKey: Boolean = false
 ) {
 
     Column(
@@ -47,6 +49,12 @@ fun BreedListScreen(
 
             OutlinedButton(onClick = onFavoritesClick) {
                 Text("Favorites")
+            }
+        }
+
+        if (onApiKeyClick != null) {
+            TextButton(onClick = onApiKeyClick) {
+                Text(if (hasApiKey) "API settings" else "Set API key")
             }
         }
 
@@ -279,6 +287,7 @@ fun BreedListPreview() {
             onBreedClick = {},
             onFavoritesClick = {},
             onRefresh = {}
+
         )
     }
 }

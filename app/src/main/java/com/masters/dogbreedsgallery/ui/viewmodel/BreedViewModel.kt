@@ -1,10 +1,14 @@
 package com.masters.dogbreedsgallery.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.masters.dogbreedsgallery.data.local.BreedEntity
 import com.masters.dogbreedsgallery.data.repository.BreedRepository
+import com.masters.dogbreedsgallery.di.ApiKeyStore
+import retrofit2.HttpException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -24,12 +28,16 @@ data class ImageUiState(
 )
 
 class BreedViewModel(
-    private val repository: BreedRepository
+    private val repository: BreedRepository,
+    private val keyStore: ApiKeyStore
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
     private val isLoading = MutableStateFlow(true)
     private val error = MutableStateFlow<String?>(null)
+
+    private val _hasApiKey = MutableStateFlow(keyStore.read().isNotEmpty())
+    val hasApiKey = _hasApiKey.asStateFlow()
 
     private val _events = MutableSharedFlow<String>()
     val events = _events.asSharedFlow()
@@ -41,7 +49,11 @@ class BreedViewModel(
     private var imageJob: Job? = null
 
     val uiState: StateFlow<BreedUiState> = combine(
-        repository.getBreeds(),
+        repository.getBreeds().catch { e ->
+            Log.e("DogStartup", "Room catalog read failed", e)
+            error.value = "Local database could not be opened."
+            emit(emptyList())
+        },
         searchQuery,
         isLoading,
         error
@@ -66,6 +78,10 @@ class BreedViewModel(
     )
 
     val favorites = repository.getFavorites()
+        .catch { e ->
+            Log.e("DogStartup", "Room favorites read failed", e)
+            emit(emptyList())
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -74,6 +90,24 @@ class BreedViewModel(
 
     init {
         refreshBreeds()
+    }
+
+    fun saveApiKey(key: String) {
+        keyStore.save(key)
+        _hasApiKey.value = keyStore.read().isNotEmpty()
+        refreshJob?.cancel()
+        refreshJob = null
+        refreshBreeds()
+    }
+
+    private fun friendlyError(e: Exception): String = when {
+        e is HttpException && e.code() in listOf(401, 403) ->
+            "TheDogAPI requires a valid API key (HTTP ${e.code()}). Tap Set API key."
+        e is HttpException && e.code() == 429 ->
+            "API request limit reached (HTTP 429). Try again later."
+        e is HttpException -> "Server error (HTTP ${e.code()})."
+        e is java.io.IOException -> "Network unavailable. Check your internet connection."
+        else -> "Could not load data. See Logcat (DogStartup / DogAPI)."
     }
 
     fun onSearchQueryChange(query: String) {
@@ -101,11 +135,12 @@ class BreedViewModel(
                 throw e
 
             } catch (e: Exception) {
-                error.value =
-                    e.message ?: "Failed to load breeds"
+                Log.w("DogAPI", "Catalog request failed: ${e.javaClass.simpleName}" +
+                    if (e is HttpException) " HTTP ${e.code()}" else "")
+                error.value = friendlyError(e)
 
             } finally {
-                isLoading.value = false
+                if (isActive) isLoading.value = false
             }
         }
     }
@@ -135,7 +170,7 @@ class BreedViewModel(
 
                 _imageState.value = ImageUiState(
                     breedId = breedId,
-                    error = e.message ?: "Failed to load images"
+                    error = friendlyError(e)
                 )
             }
         }
@@ -161,7 +196,8 @@ class BreedViewModel(
     companion object {
 
         fun factory(
-            repository: BreedRepository
+            repository: BreedRepository,
+            keyStore: ApiKeyStore
         ): ViewModelProvider.Factory {
 
             return object : ViewModelProvider.Factory {
@@ -177,7 +213,7 @@ class BreedViewModel(
                         )
                     )
 
-                    return BreedViewModel(repository) as T
+                    return BreedViewModel(repository, keyStore) as T
                 }
             }
         }

@@ -9,32 +9,30 @@ import com.masters.dogbreedsgallery.data.remote.RetrofitClient
 import com.masters.dogbreedsgallery.data.repository.BreedRepository
 
 object AppDependencies {
-
     private var repository: BreedRepository? = null
+    private var apiKeyStore: ApiKeyStore? = null
+
+    @Synchronized
+    fun getApiKeyStore(context: Context): ApiKeyStore =
+        apiKeyStore ?: ApiKeyStore(context.applicationContext).also {
+            apiKeyStore = it
+        }
 
     @Synchronized
     fun getRepository(context: Context): BreedRepository {
-
         return repository ?: run {
-
             val database = Room.databaseBuilder(
                 context.applicationContext,
                 BreedDatabase::class.java,
                 "dog_breeds_database"
             ).build()
 
-            val localDataSource = LocalDataSource(
-                database.breedDao()
-            )
-
+            val keys = getApiKeyStore(context)
+            val localDataSource = LocalDataSource(database.breedDao())
             val remoteDataSource = RemoteDataSource(
-                RetrofitClient.api
+                RetrofitClient.create { keys.read() }
             )
-
-            BreedRepository(
-                local = localDataSource,
-                remote = remoteDataSource
-            ).also {
+            BreedRepository(localDataSource, remoteDataSource).also {
                 repository = it
             }
         }

@@ -3,6 +3,7 @@ package com.masters.dogbreedsgallery.ui.navigation
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,6 +11,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.masters.dogbreedsgallery.ui.screens.BreedListScreen
+import com.masters.dogbreedsgallery.ui.screens.ApiKeyDialog
+import com.masters.dogbreedsgallery.ui.viewmodel.ImageUiState
 import com.masters.dogbreedsgallery.ui.viewmodel.BreedViewModel
 import com.masters.dogbreedsgallery.ui.screens.BreedDetailsScreen
 import com.masters.dogbreedsgallery.ui.screens.FavoritesScreen
@@ -21,6 +24,8 @@ fun AppNavigation(
 ) {
 
     val backStack = rememberNavBackStack(BreedsRoute)
+    var showApiKeyDialog by rememberSaveable { mutableStateOf(false) }
+    val hasApiKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
 
     NavDisplay(
         modifier = modifier.fillMaxSize(),
@@ -46,7 +51,9 @@ fun AppNavigation(
                     onFavoritesClick = {
                         backStack.add(FavoritesRoute)
                     },
-                    onRefresh = viewModel::refreshBreeds
+                    onRefresh = viewModel::refreshBreeds,
+                    onApiKeyClick = { showApiKeyDialog = true },
+                    hasApiKey = hasApiKey
                 )
             }
 
@@ -72,7 +79,7 @@ fun AppNavigation(
                 BreedDetailsScreen(
                     breed = breed,
                     images = images,
-                    imageState = imageState,
+                    imageState = if (imageState.breedId == route.breedId) imageState else ImageUiState(),
                     onBack = {
                         backStack.removeLastOrNull()
                     },
@@ -103,4 +110,15 @@ fun AppNavigation(
             }
         }
     )
+    if (showApiKeyDialog) {
+        ApiKeyDialog(
+            hasApiKey = hasApiKey,
+            onDismiss = { showApiKeyDialog = false },
+            onSave = { key ->
+                viewModel.saveApiKey(key)
+                showApiKeyDialog = false
+            }
+        )
+    }
+
 }

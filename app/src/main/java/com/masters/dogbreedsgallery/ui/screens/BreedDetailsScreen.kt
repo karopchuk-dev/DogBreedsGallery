@@ -70,14 +70,14 @@ fun BreedDetailsScreen(
             ) { page ->
 
                 BreedPhoto(
-                    url = urls[page],
+                    url = urls.getOrNull(page),
                     description = breed.name,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             Text(
-                text = "${pagerState.currentPage + 1} / ${urls.size}",
+                text = "${(pagerState.currentPage + 1).coerceAtMost(urls.size)} / ${urls.size}",
                 modifier = Modifier.align(
                     Alignment.CenterHorizontally
                 )
@@ -101,7 +101,7 @@ fun BreedDetailsScreen(
         }
 
         if (imageState.error != null) {
-            Text("Could not load photos")
+            Text(imageState.error, color = MaterialTheme.colorScheme.error)
 
             TextButton(onClick = onRetry) {
                 Text("Retry")
@@ -156,7 +156,11 @@ fun BreedDetailsScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 720
+)
 @Composable
 fun BreedDetailsPreview() {
 
